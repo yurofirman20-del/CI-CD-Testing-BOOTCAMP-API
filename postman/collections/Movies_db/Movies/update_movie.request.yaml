@@ -1,0 +1,19 @@
+$kind: http-request
+url: localhost:3000/api/movies/16
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \    \"judul\": \"Avengers: DOMS DAY BAGUS\",\r
+
+    \    \"tahun_rilis\": 2027,\r
+
+    \    \"durasi\": 200\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_12qe}}"
+order: 10000

@@ -1,0 +1,24 @@
+$kind: http-request
+url: localhost:3000/api/movies/
+method: POST
+queryParams:
+  - key: "16"
+    value: null
+    disabled: true
+    description: ""
+body:
+  type: json
+  content: "{\r
+
+    \    \"judul\": \"Avengers: DOMS DAY III\",\r
+
+    \    \"tahun_rilis\": 2027,\r
+
+    \    \"durasi\": 181\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_12qe}}"
+order: 8000

@@ -1,0 +1,95 @@
+name: CID/CID
+
+# Kapan pipeline jalan?
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflows_dispatch: # tombol manual di tab Actions
+
+# Jangan sampai dua deploy jalan bersama
+concurrency:
+  group: ${{ github.workflows }}-${{ github.ref }}
+
+permissions:
+  contents: read
+
+jobs:
+  # 1. CI: pastikan kode masih benar
+  test:
+    runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-node@7
+      with:
+        node-version: 26
+        cache: npm
+    - run: npm ci
+    - run: npm test
+
+  # 2. Bungkus jadi image, titipkan ke GitHub Container Registry
+  build:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      # Nama image wajib huruf kecil semua
+      - run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ github.sha }}
+
+  # 3. CD: server mengambil image baru lalu menyalakannya
+  deploy:
+    needs: build 
+    # Baru aktif setelah variabel DEPLOY_ENABLED diisi true
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      SERVER: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Siapkan kunci SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run:
+          mkdir -p ~/.ssh 
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          echo "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_ed25519
+      - name: Kirim compose.prod.yaml ke server
+        run: |
+          ssh "$SERVER" 'mkdir -p ~/bootcamp-api'
+          scp -r compose.prod.yaml db "$SERVER":bootcamp-api/
+      - name: Server login ke registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$TOKEN" | ssh "$SERVER" 'docker login ghcr.io -u ${{ github.actor }} --password-stdin'
+      - name: Nyalakan versi baru
+        run: |
+          ssh "$SERVER" 'IMAGE_TAG-${{ github.sha }} sh -s' <<'EOF'
+          set -e
+          export IMAGE_TAG
+          cd ~/bootcamp-api
+          docker compose -f compose.prod.yaml pull
+          docker compose -f compose.prod.yaml run --rm -T api npx sequelize-cli db:migrate < /dev/null
+          docker compose -f compose.prod.yaml up -d --wait
+          docker logout gchr.io
+          EDV

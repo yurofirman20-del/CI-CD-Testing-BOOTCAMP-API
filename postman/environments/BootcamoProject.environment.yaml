@@ -1,0 +1,8 @@
+name: BootcamoProject
+values:
+  - key: baseUrl
+    value: ''
+  - key: token
+    value: ''
+  - key: paramsid
+    value: ''

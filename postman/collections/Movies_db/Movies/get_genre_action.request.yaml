@@ -1,0 +1,6 @@
+$kind: http-request
+url: http://localhost:3000/api/movies?genre=Action
+method: GET
+queryParams:
+  genre: Action
+order: 15012

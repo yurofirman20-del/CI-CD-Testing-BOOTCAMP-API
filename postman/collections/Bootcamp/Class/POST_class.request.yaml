@@ -1,0 +1,23 @@
+$kind: http-request
+url: localhost:3000/api/classes/
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"class_name\": \"Dev Ops 31 \",\r
+
+    \    \"category\": \"Tech\",\r
+
+    \    \"price\":\"3000000\",\r
+
+    \    \"start_date\":\"2027-01-01\",\r
+
+    \    \"mentor_id\":\"1\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{token}}"
+order: 3000

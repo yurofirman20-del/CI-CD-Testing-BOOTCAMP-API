@@ -1,0 +1,21 @@
+$kind: http-request
+url: localhost:3000/api/reviews
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \  \"id_user\": 1,\r
+
+    \  \"id_movie\": 2,\r
+
+    \  \"rating\": 9.2,\r
+
+    \  \"komentar\": \"FILEM BAGUS\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_08bu}}"
+order: 4000

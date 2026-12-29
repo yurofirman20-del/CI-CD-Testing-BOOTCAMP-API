@@ -1,0 +1,13 @@
+$kind: http-request
+url: http://localhost:3000/api/movies?page=2&limit=5
+method: GET
+queryParams:
+  - key: page
+    value: "2"
+    disabled: false
+    description: ""
+  - key: limit
+    value: "5"
+    disabled: false
+    description: ""
+order: 6000

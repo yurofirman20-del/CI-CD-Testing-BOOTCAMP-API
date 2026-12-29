@@ -1,0 +1,8 @@
+$kind: http-request
+url: localhost:3000/api/classes/:id
+method: DELETE
+pathVariables:
+  - key: id
+    value: "7"
+    description: ""
+order: 1000

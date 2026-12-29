@@ -1,0 +1,6 @@
+$kind: http-request
+url: http://localhost:3000/api/movies?year=2021
+method: GET
+queryParams:
+  year: "2021"
+order: 16012

@@ -1,0 +1,7 @@
+$kind: http-request
+url: http://localhost:3000/api/genres?page=3&per_page=5
+method: GET
+queryParams:
+  page: "3"
+  per_page: "5"
+order: 2000

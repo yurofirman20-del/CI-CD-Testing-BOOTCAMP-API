@@ -1,0 +1,17 @@
+$kind: http-request
+url: http://localhost:3000/api/movies?sort=rating_desc&year=1997
+method: GET
+queryParams:
+  - key: sort
+    value: rating_desc
+    disabled: false
+    description: ""
+  - key: genre
+    value: "3"
+    disabled: true
+    description: ""
+  - key: year
+    value: "1997"
+    disabled: false
+    description: ""
+order: 17012

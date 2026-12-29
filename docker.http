@@ -1,0 +1,16 @@
+## dipakai salah dicker compose -d --build, migrate, dan seed 
+@host = http:localhost:3000
+
+## 1. API dan database hidup -> 200
+GET {{host}}/health
+
+##2. login admin -> 200
+#@name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "admin@bootcamp.com", "password": "admin12345"}
+
+## 3. daftar kelas dari mysqll di dalam container -.200, x-cahe
+GET {{host}}/api/classes
+Authorization: Bearer {{login.response.body.data.token}}

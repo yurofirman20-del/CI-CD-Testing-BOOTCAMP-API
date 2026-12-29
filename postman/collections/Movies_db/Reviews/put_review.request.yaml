@@ -1,0 +1,21 @@
+$kind: http-request
+url: http://localhost:3000/api/reviews/49
+method: PUT
+body:
+  type: json
+  content: "{\r
+
+    \  \"id_user\": 1,\r
+
+    \  \"id_movie\": 2,\r
+
+    \  \"rating\": 9.7,\r
+
+    \  \"komentar\": \"FILEM BAGUS BANGET BIKIN KETAGIAHN.\"\r
+
+    }"
+auth:
+  type: bearer
+  credentials:
+    token: "{{json_web_token_08bu}}"
+order: 5000

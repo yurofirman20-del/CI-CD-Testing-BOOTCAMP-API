@@ -1,0 +1,6 @@
+$kind: http-request
+url: http://localhost:3000/api/movies?sort=rating_desc
+method: GET
+queryParams:
+  sort: rating_desc
+order: 1000
