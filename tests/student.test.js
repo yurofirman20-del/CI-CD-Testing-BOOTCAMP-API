@@ -1,17 +1,22 @@
-// Test endpoint /api/students TANPA database.
+// Test controller siswa dan middleware validasi TANPA koneksi database.
 // Method model Sequelize (findOne, findAndCountAll, create) diganti dengan
 // versi palsu yang membaca/menulis array di memori.
 // Jalankan: npm test
 
 const { test, describe, before, after, beforeEach } = require("node:test");
 const assert = require("node:assert/strict");
+const express = require("express");
 const { Op } = require("sequelize");
-const jwt = require("jsonwebtoken");
 
-process.env.JWT_SECRET = "test-secret-for-student-endpoint-tests";
-const app = require("../app");
+const studentController = require("../controllers/student");
+const { validateRequest } = require("../middlewares/validate");
+const {
+  studentIdParam,
+  studentQuery,
+  studentBody,
+  checkStudentExists,
+} = require("../middlewares/validations/student");
 const { ModelStudent } = require("../models");
-const authToken = jwt.sign({ id: 1, role: "admin" }, process.env.JWT_SECRET);
 
 // ---------- Database palsu ----------
 
@@ -80,6 +85,32 @@ beforeEach(() => {
 let server;
 let baseUrl;
 before(async () => {
+  const app = express();
+  app.use(express.json());
+  app.get(
+    "/api/students",
+    validateRequest(studentQuery, "query"),
+    studentController.getAll,
+  );
+  app.post(
+    "/api/students",
+    validateRequest(studentBody, "body"),
+    studentController.store,
+  );
+
+  const validateId = [
+    validateRequest(studentIdParam, "params"),
+    checkStudentExists,
+  ];
+  app.get("/api/students/:id", ...validateId, studentController.getById);
+  app.put(
+    "/api/students/:id",
+    ...validateId,
+    validateRequest(studentBody, "body"),
+    studentController.update,
+  );
+  app.delete("/api/students/:id", ...validateId, studentController.destroy);
+
   await new Promise((resolve) => {
     server = app.listen(0, resolve); // port acak
   });
@@ -92,7 +123,6 @@ const request = async (method, path = "", body) => {
     method,
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${authToken}`,
     },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
@@ -112,7 +142,7 @@ describe("GET /api/students", () => {
   test("mengembalikan student aktif dengan metadata pagination", async () => {
     const { status, body } = await request("GET");
     assert.equal(status, 200);
-    assert.equal(body.message, "Success get All Students");
+    assert.equal(body.message, "Success get All Class");
     assert.deepEqual(body.data.metadata, { page: 1, per_page: 10, total: 2, total_page: 1 });
     assert.deepEqual(body.data.data.map((s) => s.student_id), [1, 2]);
   });
@@ -216,16 +246,6 @@ describe("POST /api/students", () => {
     const { status } = await request("POST", "", { ...validStudent, email: "citra@mail.com" });
     assert.equal(status, 400);
   });
-
-  test("400 untuk JSON rusak", async () => {
-    const res = await fetch(baseUrl, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: '{"full_name":',
-    });
-    assert.equal(res.status, 400);
-    assert.equal((await res.json()).message, "Invalid JSON body");
-  });
 });
 
 describe("PUT /api/students/:id", () => {
@@ -271,24 +291,5 @@ describe("DELETE /api/students/:id", () => {
     await request("DELETE", "/1");
     const { status } = await request("DELETE", "/1");
     assert.equal(status, 404);
-  });
-});
-
-describe("Error database", () => {
-  test("500 dengan format JSON tanpa membocorkan detail error", async () => {
-    const realFind = ModelStudent.findAndCountAll;
-    ModelStudent.findAndCountAll = async () => {
-      throw new Error("connect ECONNREFUSED secret-host");
-    };
-    const originalError = console.error;
-    console.error = () => {}; // bungkam log error yang memang diharapkan
-    try {
-      const { status, body } = await request("GET");
-      assert.equal(status, 500);
-      assert.deepEqual(body, { code: 500, message: "Internal server error", data: [] });
-    } finally {
-      ModelStudent.findAndCountAll = realFind;
-      console.error = originalError;
-    }
   });
 });

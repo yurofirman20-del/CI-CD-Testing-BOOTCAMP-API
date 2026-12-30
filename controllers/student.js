@@ -1,7 +1,7 @@
 const { Op } = require("sequelize");
 const { sendSuccess } = require("../utils/response");
 const { ModelStudent } = require("../models");
-const { getCache, setCache, deleteCacheByPattern } = require("../utils/cache");
+const { getCache, setCache, deletedCacheByPattern } = require("../utils/cache");
 
 const CACHE_PREFIX = "classes";
 const CACHE_TTL = 60; // detik
@@ -9,7 +9,7 @@ const CACHE_TTL = 60; // detik
 // Semua validasi input dilakukan di middleware (lihat routes/student.js).
 // Controller cukup memakai req.validated dan req.studentData.
 
-const clearClassCache = () => deleteCacheByPattern(`${CACHE_PREFIX}:*`);
+const clearClassCache = () => deletedCacheByPattern(`${CACHE_PREFIX}:*`);
 
 const getAll = async (req, res) => {
   const {
