@@ -1,0 +1,50 @@
+# Dipakai di SERVER. Bedanya dengan compose.yaml:
+# image diambil dari registry (bukan di-build), dan port database tidak dibuka
+name: bootcamp-prod
+
+services:
+  api:
+    image: ${IMAGE:?isi IMAGE di file .env}:${IMAGE_TAG:-latest}
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    env_file: .env
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 3306
+      REDIS_URL: redis://cache:6379
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?isi DB_PASSWORD di file .env}
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  cache:
+    image: redis:8
+    restart: unless-stopped
+
+volumes:
+  db_data:
